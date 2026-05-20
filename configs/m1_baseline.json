@@ -1,0 +1,20 @@
+ {
+  "laser": {
+    "power_W": 300.0,
+    "beam_radius_m": 0.025
+  },
+  "rock": {
+    "density": 2250.0,
+    "specific_heat": 920.0,
+    "thermal_conductivity": 2.5,
+    "initial_temperature": 20.0
+  },
+  "simulation": {
+    "r_max": 0.150,
+    "z_max": 0.150,
+    "n_r": 400,
+    "n_z": 400,
+    "t_final": 60.0,
+    "dt": 0.1
+  }
+}
