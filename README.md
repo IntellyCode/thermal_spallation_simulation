@@ -1,9 +1,12 @@
 # Thermal Spallation Simulation
 
 M1 focuses on transient heat transfer from a continuous-wave Gaussian laser beam onto a
-rock half-space (Bäuerle 2011). M2 focuses on thermal spallation — the quasi-static
-plane-strain thermoelastic response of a uniformly heated rock with an edge crack, as
-modelled by Kant et al. (2017).
+rock half-space (Bäuerle 2011). M2 focuses on the quasi-static plane-strain thermoelastic
+response of a uniformly heated rock with an edge crack, as modelled by Kant et al. (2017).
+M3 combines the two — a localised Gaussian laser drives a transient temperature field
+that produces a non-uniform hoop stress along an edge crack, and the simulation runs
+until the stress intensity factor at the crack tip reaches the rock's fracture
+toughness, marking the onset of thermal spallation.
 
 ## Setup
 
@@ -63,6 +66,59 @@ The FEM solution is validated three ways against Kant et al. (2017):
 3. the onset $\Theta$ for $K_I \geq K_{IC}$ (Kant Eq 15) matched to $2\times10^{-9}$ °C.
 
 Prototype: `notebooks/m2_prototype.ipynb`.
+
+M2.5 rebuilds the same physics in cylindrical $(r, z)$ coordinates with the hoop
+stress $\sigma_{\theta\theta}$ in the role Kant assigns to $\sigma_{xx}$. This is
+the formulation that generalises to non-uniform heating: Kant's "plane strain" is
+really a uniform lateral-confinement assumption ($\varepsilon_{xx} = \varepsilon_{yy} = 0$
+around the crack), which only survives a Gaussian laser spot under cylindrical
+symmetry. The three Kant checks pass to $\sim 10^{-10}$ ($\sigma_{\theta\theta}$
+vs Eq 5) and $1.5\times 10^{-7}$ °C (onset vs Eq 15). Prototype:
+`notebooks/m2_5_prototype.ipynb`.
+
+## M3 — Localised Gaussian Heating, Coupled Thermal–Elastic
+
+M3 couples M1's transient axisymmetric thermal solver with M2.5's axisymmetric
+thermoelastic solver on a single graded mesh: 2 µm cells inside a $1\,\text{mm}
+\times 30\,\mu\text{m}$ box covering the edge crack at the origin, smoothly
+ramping to $\sim 3\,\text{mm}$ at the outer boundary of a $150 \times 150$ mm
+domain. The coupling is one-way and quasi-static: at each timestep $\Delta t = 0.1$
+s, the thermal solver advances $T(r, z, t)$, the elastic solver consumes
+$\Theta(r, z, t) = T - T_i$ as a `fem.Function` load, and the stress intensity
+factor
+
+$$K_I(t) = 2\sqrt{\frac{a}{\pi}}\int_0^1 \left[-\sigma_{\theta\theta}(0, a\xi, t)\right]
+f_K(\xi)\,d\xi$$
+
+is evaluated by reusing `analytical.stress_intensity_factor` unchanged from M2 —
+the integrand $\sigma_{\theta\theta}(0, z, t)$ is sampled from the FEM solution
+via cell lookup plus point evaluation. The simulation halts at the first $t^*$
+where $K_I(t^*) \geq K_{IC}$.
+
+For the granite baseline (300 W, 25 mm beam radius), crack length $a = 20$ µm,
+the simulation reports **$t^* = 39.3$ s with surface temperature
+$T(0, 0, t^*) = 827$ °C**.
+
+The result encodes the physics that distinguishes localised heating from
+Kant's uniform model. The 827 °C surface temperature is far above Kant's
+uniform-$\Theta$ onset of 446 °C, but $\sigma_{\theta\theta}$ at the crack
+($\approx -169$ MPa) precisely matches what Kant Eq 5 predicts for
+$\Theta = 446$ °C — only $\sim 55\%$ of what the formula would give for
+the local temperature at the crack itself. The cold deep rock relaxes
+the lateral confinement that Kant's uniform-slab geometry treats as perfect,
+so a hotter surface is needed to drive the crack open by the same amount.
+M3 captures this; M2.5 cannot.
+
+The approach was to validate each layer separately before coupling — the
+axisymmetric formulation was first introduced as M2.5 and matched against the
+M2 Cartesian result, which gave confidence that M3 only had to add the
+non-uniform $\Theta$ load on top of an already-validated solver. The stress
+intensity weight function $f_K$ in `analytical.stress_intensity_factor` did
+not need to change; it accepts any depth-dependent stress callable, and the
+edge-crack form is sufficient for the axisymmetric radial-crack geometry at
+the order of approximation Kant himself uses.
+
+Prototype: `notebooks/m3_prototype.ipynb`.
 
 ## Rock Properties (Granite Baseline)
 

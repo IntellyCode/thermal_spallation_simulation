@@ -48,10 +48,14 @@ class SimulationConfig:
     """Mesh extent, resolution, and time-stepping controls."""
     r_max: float
     z_max: float
-    n_r: int
-    n_z: int
-    t_final: float
-    dt: float
+    n_r: int = 0
+    n_z: int = 0
+    t_final: float = 0.0
+    dt: float = 0.0
+    h_fine: float = 0.0
+    h_coarse: float = 0.0
+    r_fine: float = 0.0
+    z_fine: float = 0.0
 
 
 @dataclass(frozen=True)

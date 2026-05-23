@@ -1,0 +1,27 @@
+{
+  "laser": {
+    "power_W": 300.0,
+    "beam_radius_m": 0.025
+  },
+  "rock": {
+    "density": 2250.0,
+    "specific_heat": 920.0,
+    "thermal_conductivity": 2.5,
+    "initial_temperature": 20.0
+  },
+  "rock_mech": {
+    "youngs_modulus": 35.0e9,
+    "poisson_ratio": 0.26,
+    "fracture_toughness": 1.5e6,
+    "crack_length": 20.0e-6,
+    "thermal_expansion": 8.0e-6
+  },
+  "simulation": {
+    "r_max": 0.150,
+    "z_max": 0.150,
+    "n_r": 0,
+    "n_z": 0,
+    "t_final": 60.0,
+    "dt": 0.1
+  }
+}
