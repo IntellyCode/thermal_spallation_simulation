@@ -1,24 +1,25 @@
-"""Axisymmetric transient heat equation solver for the M1 thermal model."""
+"""Base backward-Euler transient heat solver shared by M1 and M3."""
 import numpy as np
 import ufl
 from dolfinx import fem
 from dolfinx.fem import petsc as fem_petsc
 
-from .beam import UniformGaussianBeam
-from .config import RockConfig
-from .domain import Domain
+from ..beam import UniformGaussianBeam
+from ..config import RockConfig
 
 
 class ThermalSolver:
     """
-    Backward-Euler solver for axisymmetric transient heat conduction (Bäuerle 2011, §7.5).
+    Base solver for transient heat conduction with a Gaussian surface flux.
 
-    r-weighted weak form with Gaussian Neumann flux on ds_top (surface-absorption limit).
+    Subclasses provide the domain, the weak-form r-weighting (axisymmetric vs
+    Cartesian), and the radial coordinate used by the Gaussian flux term.
     `dt` is locked at construction — rebuild to change it.
 
     Parameters
     ----------
-    domain : Domain
+    domain : Domain or LocalisedDomain
+        Must expose .mesh, .V, .bc, .ds_top.
     rock : RockConfig
     beam : UniformGaussianBeam
     dt : float
@@ -27,10 +28,10 @@ class ThermalSolver:
     Attributes
     ----------
     T : fem.Function
-        Current temperature field [degrees C], updated by `step()`.
+        Current temperature field [degrees C], updated by step().
     """
 
-    def __init__(self, domain: Domain, rock: RockConfig,
+    def __init__(self, domain, rock: RockConfig,
                  beam: UniformGaussianBeam, dt: float):
         self.domain = domain
         self.rock = rock
@@ -47,20 +48,17 @@ class ThermalSolver:
         self.T = fem.Function(V)
         self.T.x.array[:] = self._T_n.x.array[:]
 
-        r = domain.r
-        R = beam.cfg.beam_radius_m
-        q_r = beam.I0 * ufl.exp(-2.0 * r**2 / R**2)
-
-        F = (r * rock.density * rock.specific_heat * (T_trial - self._T_n) / dt * v * ufl.dx
-             + r * rock.thermal_conductivity * ufl.dot(ufl.grad(T_trial), ufl.grad(v)) * ufl.dx
-             - r * q_r * v * domain.ds_top)
-
+        F = self._build_weak_form(T_trial, v)
         a, L = ufl.system(F)
 
         self._problem = fem_petsc.LinearProblem(
             a, L, bcs=[domain.bc], petsc_options_prefix="thermal_solver",
             petsc_options={"ksp_type": "preonly", "pc_type": "lu"},
         )
+
+    def _build_weak_form(self, T_trial, v):
+        """Return UFL weak form F (a - L). Subclasses must override."""
+        raise NotImplementedError
 
     def step(self) -> fem.Function:
         """Advance one timestep. Returns the updated temperature field."""

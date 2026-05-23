@@ -4,7 +4,7 @@ import ufl
 from mpi4py import MPI
 from dolfinx import fem, mesh
 
-from .config import SimulationConfig
+from ..config import SimulationConfig
 
 
 class Domain:
