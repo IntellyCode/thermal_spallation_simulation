@@ -53,7 +53,13 @@ class ThermalSolver:
 
         self._problem = fem_petsc.LinearProblem(
             a, L, bcs=[domain.bc], petsc_options_prefix="thermal_solver",
-            petsc_options={"ksp_type": "preonly", "pc_type": "lu"},
+            petsc_options={
+                "ksp_type": "cg",
+                "pc_type": "hypre",
+                "pc_hypre_type": "boomeramg",
+                "ksp_rtol": "1e-10",
+                "ksp_atol": "1e-12",
+            },
         )
 
     def _build_weak_form(self, T_trial, v):

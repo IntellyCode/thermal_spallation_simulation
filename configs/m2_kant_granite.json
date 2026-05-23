@@ -14,7 +14,10 @@
     "poisson_ratio": 0.26,
     "fracture_toughness": 1.5e6,
     "crack_length": 20.0e-6,
-    "thermal_expansion": 8.0e-6
+    "thermal_expansion": 8.0e-6,
+    "tensile_strength": 2.1e6,
+    "cohesive_strength": 26.0e6,
+    "friction_angle": 0.46076952123413805
   },
   "simulation": {
     "r_max": 0.001,
