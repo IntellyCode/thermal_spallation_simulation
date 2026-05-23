@@ -28,6 +28,22 @@ class RockConfig:
 
 
 @dataclass(frozen=True)
+class RockMechConfig:
+    """
+    Thermoelastic + fracture properties for a single rock (Kant 2017, Table 1).
+
+    Property ranges come from Kant et al. (2017) Table 1 for Central Aare
+    granite. All values evaluated at room temperature — Kant explicitly
+    assumes them constant (§2.1).
+    """
+    youngs_modulus: float       # E   [Pa]
+    poisson_ratio: float        # nu  [-]
+    fracture_toughness: float   # KIC [Pa m^{1/2}]
+    crack_length: float         # a   [m]
+    thermal_expansion: float    # alpha [1/K]
+
+
+@dataclass(frozen=True)
 class SimulationConfig:
     """Mesh extent, resolution, and time-stepping controls."""
     r_max: float
@@ -40,10 +56,16 @@ class SimulationConfig:
 
 @dataclass(frozen=True)
 class Config:
-    """Top-level simulation configuration."""
+    """
+    Top-level simulation configuration.
+
+    `laser` and `rock` are required for M1 thermal work. `rock_mech` is
+    optional and only populated for M2+ (thermoelastic / fracture).
+    """
     laser: LaserConfig
     rock: RockConfig
     simulation: SimulationConfig
+    rock_mech: RockMechConfig | None = None
 
     @classmethod
     def from_json(cls, path: str | Path) -> "Config":
@@ -53,4 +75,5 @@ class Config:
             laser=LaserConfig(**d["laser"]),
             rock=RockConfig(**d["rock"]),
             simulation=SimulationConfig(**d["simulation"]),
+            rock_mech=RockMechConfig(**d["rock_mech"]) if "rock_mech" in d else None,
         )
